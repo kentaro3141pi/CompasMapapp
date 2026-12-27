@@ -28,6 +28,9 @@ button.main{background:var(--red);border-color:var(--red);color:#fff;font-weight
 #leaf{background:#dfe5e8;z-index:0}
 #leaf .me{width:0;height:0;border:11px solid transparent;border-top:0;border-bottom:26px solid #0a5cff;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff);transform-origin:50% 60%}
 #leaf .me.dot{width:18px;height:18px;margin:4px 2px;border:3px solid #fff;border-radius:50%;background:#0a5cff}
+#looks{position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;background:light-dark(#fff,#1d1d1d);border-radius:24px;padding:3px;box-shadow:0 1px 6px #0005}
+#looks button{border:0;min-height:44px;padding:6px 16px;white-space:nowrap}
+#looks [aria-pressed=true]{background:light-dark(#111,#f5f5f5);color:light-dark(#fff,#111)}
 #mbar{display:flex;align-items:center;gap:8px;padding:10px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 #md{flex:1;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
 #mbar button{padding:8px 16px}
@@ -78,6 +81,7 @@ h2{font-size:15px;margin:20px 0 6px}
 
 <section id="map" hidden aria-label="地図">
   <div id="leaf"></div>
+  <div id="looks" role="group" aria-label="地図の見た目"></div>
   <div id="mbar"><div id="md"></div><button id="me">現在地</button><button id="back" class="main">矢印に戻る</button></div>
 </section>
 
@@ -292,6 +296,19 @@ function loadLeaflet(){
     c.onload=()=>document.head.append(j);c.onerror=j.onerror;j.onload=ok;document.head.append(c);
   });
 }
+const GSI='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
+const LOOKS={
+  pale:['すっきり','https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',GSI],
+  osm:['街','https://tile.openstreetmap.org/{z}/{x}/{y}.png','© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'],
+  std:['地形','https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',GSI]
+};
+let tiles=null;
+function setLook(k){
+  if(!LOOKS[k])k='pale';
+  tiles?.remove(); tiles=L.tileLayer(LOOKS[k][1],{maxZoom:18,attribution:LOOKS[k][2]}).addTo(map); save('look',k);
+  for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.k===k);
+}
+$('looks').replaceChildren(...Object.keys(LOOKS).map(k=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=LOOKS[k][0];b.onclick=()=>{if(map)setLook(k)};return b}));
 function drawMap(){
   const el=meMark.getElement()?.firstElementChild, h=head??course;
   if(el){el.classList.toggle('dot',h==null);el.style.transform=h==null?'':`rotate(${h}deg)`}
@@ -305,7 +322,7 @@ $('mapbtn').onclick=async()=>{
   try{await loadLeaflet()}catch{$('md').textContent='地図を読み込めません';return}
   if(!map){
     map=L.map('leaf',{zoomControl:false,minZoom:5,maxZoom:18});
-    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(map);
+    setLook(load('look','pale'));
     L.control.scale({imperial:false}).addTo(map);
     meMark=L.marker([0,0],{interactive:false,keyboard:false,zIndexOffset:500,icon:L.divIcon({className:'',html:'<div class="me dot"></div>',iconSize:[22,26]})});
     goal=L.circleMarker([0,0],{radius:10,color:'#fff',weight:3,fillColor:'#e0301e',fillOpacity:1,interactive:false});
