@@ -15,66 +15,83 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;transition:background .25s,color .25s;-webkit-user-select:none;user-select:none}
 body.on{--bg:#e0301e;--ink:#fff;--sub:#fff;--line:#ffffff80;--needle:#fff;--shade:#f3c3bd}
-main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;text-align:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;text-align:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 button,input{font:inherit;color:inherit}
 button{min-height:48px;border:1px solid var(--line);border-radius:24px;background:none;padding:8px 22px;cursor:pointer}
 button.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#dest{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#info{width:min(100%,520px)}
+#bar{display:flex;gap:8px;margin-top:14px}
+#dest{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#mapbtn{flex:none}
+#map{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:light-dark(#fff,#1d1d1d);color:light-dark(#111,#f5f5f5);--line:light-dark(#d6d6d6,#444)}
+#leaf{background:#dfe5e8;z-index:0}
+#leaf .me{width:0;height:0;border:11px solid transparent;border-top:0;border-bottom:26px solid #0a5cff;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff);transform-origin:50% 60%}
+#leaf .me.dot{width:18px;height:18px;margin:4px 2px;border:3px solid #fff;border-radius:50%;background:#0a5cff}
+#mbar{display:flex;align-items:center;gap:8px;padding:10px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#md{flex:1;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+#mbar button{padding:8px 16px}
 #dial{width:100%;height:100%;display:grid;place-items:center;touch-action:none}
 #arrow{width:min(76vw,46vh,440px);height:min(76vw,46vh,440px);will-change:transform}
 #arrow.off{opacity:.18}
 #dist{font-size:clamp(64px,23vw,150px);font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 #dist small{font-size:.36em;font-weight:600;letter-spacing:0;margin-left:.12em}
 #note{color:var(--sub);min-height:3em;margin:10px auto 0;max-width:30em}
+#acts:not(:has(button:not([hidden]))){display:none}
 #acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-dialog{width:min(520px,calc(100vw - 24px));max-height:86vh;overflow:auto;border:0;border-radius:20px;padding:22px 18px;background:light-dark(#fff,#1d1d1d);color:light-dark(#111,#f5f5f5);--line:light-dark(#d6d6d6,#444);--sub:light-dark(#5c5c5c,#a8a8a8)}
+dialog{position:fixed;inset:auto 0 var(--kb,0px);width:min(560px,100vw);max-width:none;margin:0 auto;max-height:min(86dvh,calc(100dvh - var(--kb,0px) - 12px));overflow:auto;border:0;border-radius:20px 20px 0 0;padding:20px 16px 0;background:light-dark(#fff,#1d1d1d);color:light-dark(#111,#f5f5f5);--line:light-dark(#d6d6d6,#444);--sub:light-dark(#5c5c5c,#a8a8a8)}
 dialog::backdrop{background:#0009}
 dialog h1{font-size:22px;margin:0 0 14px}
-form{display:flex;gap:8px}
+form{display:flex;gap:8px;position:sticky;bottom:0;margin:6px -16px 0;padding:10px 16px max(14px,env(safe-area-inset-bottom));background:light-dark(#fff,#1d1d1d);border-top:1px solid var(--line)}
 #q{flex:1;height:48px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:transparent}
 form button{border-radius:12px;padding:8px 16px}
 dialog p{color:var(--sub);font-size:14px;margin:10px 0}
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;border-top:1px solid var(--line)}
 li button{border:0;border-radius:0;text-align:left;padding:10px 4px;flex:1;overflow-wrap:anywhere}
+li small{display:block;color:var(--sub);font-size:13px}
 li button.del{flex:none;color:var(--sub);padding:10px}
 h2{font-size:15px;margin:20px 0 6px}
 #foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-@media(orientation:landscape) and (max-height:520px){main{grid-template:auto 1fr/1fr 1fr;align-items:center}#dest{grid-column:1/-1}#arrow{width:62vh;height:62vh}#dist{font-size:26vh}}
+@media(orientation:landscape) and (max-height:520px){main{grid-template:1fr/1fr 1fr;align-items:center}#arrow{width:78vh;height:78vh}#dist{font-size:26vh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <button id="dest">目的地を選ぶ</button>
   <div id="dial">
     <svg id="arrow" class="off" viewBox="-100 -100 200 200" role="img" aria-label="目的地の方向">
       <path d="M0-96 68 84 0 50Z" fill="var(--shade)"/>
       <path d="M0-96-68 84 0 50Z" fill="var(--needle)"/>
     </svg>
   </div>
-  <div>
+  <div id="info">
     <div id="dist">--</div>
     <p id="note" role="status"></p>
     <div id="acts">
       <button id="go" class="main">はじめる</button>
       <button id="demo" hidden>デモで動かす</button>
     </div>
+    <div id="bar"><button id="dest">目的地を選ぶ</button><button id="mapbtn">地図</button></div>
   </div>
 </main>
 
+<section id="map" hidden aria-label="地図">
+  <div id="leaf"></div>
+  <div id="mbar"><div id="md"></div><button id="me">現在地</button><button id="back" class="main">矢印に戻る</button></div>
+</section>
+
 <dialog id="dlg" aria-labelledby="dh">
   <h1 id="dh">目的地</h1>
-  <form id="f">
-    <input id="q" type="text" autocomplete="off" enterkeyhint="search" aria-label="地名、住所、または緯度,経度" placeholder="地名・住所・緯度,経度">
-    <button class="main">検索</button>
-  </form>
   <p id="msg" role="status">Googleマップで長押しして出る座標も貼り付けられます。</p>
   <ul id="res"></ul>
   <div id="hist"><h2>最近の目的地</h2><ul id="rec"></ul></div>
   <div id="foot"><button id="here">今いる場所を目的地にする</button><button id="close">閉じる</button></div>
-  <p>地名検索: © OpenStreetMap contributors</p>
+  <p>地名データ: © OpenStreetMap contributors（候補: Photon、検索: Nominatim）。入力した語と、おおまかな現在地（約10 km単位）を候補の並べ替えのために送ります。</p>
+  <form id="f">
+    <input id="q" type="text" autocomplete="off" enterkeyhint="search" aria-label="地名、住所、または緯度,経度" placeholder="地名・住所・緯度,経度">
+    <button class="main">検索</button>
+  </form>
 </dialog>
 
 <script>
@@ -188,6 +205,7 @@ function frame(){
   document.body.classList.toggle('on',on);
   const key=num+unit;
   if($('dist').dataset.k!==key){$('dist').dataset.k=key;$('dist').textContent=num;if(unit){const s=document.createElement('small');s.textContent=unit;$('dist').append(s)}}
+  if(map&&!$('map').hidden){$('md').textContent=num+(unit?' '+unit:'');drawMap()}
   if(text!==lastText)$('note').textContent=lastText=text;
 }
 
@@ -205,9 +223,39 @@ function row(p,label,del){
     x.onclick=()=>{recent=recent.filter(r=>!same(r,p));save('recent',recent);drawRecent()};li.append(x)}
   return li;
 }
-function drawRecent(){$('hist').hidden=!recent.length;$('rec').replaceChildren(...recent.map(p=>row(p,p.name,true)))}
+function drawRecent(){
+  const q=$('q').value.trim().toLowerCase(), a=recent.filter(p=>!q||p.name.toLowerCase().includes(q));
+  $('hist').hidden=!a.length;$('rec').replaceChildren(...a.map(p=>row(p,p.name,true)));
+}
+/* 入力中の候補。Nominatimは入力中の検索を禁じているので、対応しているPhotonを使う */
+const HINT=$('msg').textContent, cache=new Map();
+let timer=0, seq=0, ctl=null;
+function stopSuggest(){clearTimeout(timer);ctl?.abort();return ++seq}
+function showSuggest(list){
+  $('msg').textContent=list.length?'候補':'候補がありません。「検索」を押すと別の方法で探します。';
+  $('res').replaceChildren(...list.map(p=>{const li=row(p,p.name);if(p.area){const m=document.createElement('small');m.textContent=p.area;li.firstChild.append(m)}return li}));
+}
+$('q').addEventListener('input',()=>{
+  const q=$('q').value.trim(), id=stopSuggest(); drawRecent();
+  if(q.length<2||parseCoords(q)||/^https?:/.test(q)){$('res').replaceChildren();$('msg').textContent=HINT;return}
+  if(cache.has(q)){showSuggest(cache.get(q));return}
+  timer=setTimeout(async()=>{
+    ctl=new AbortController();
+    try{
+      const near=pos&&!demo?`&lat=${pos.lat.toFixed(1)}&lon=${pos.lng.toFixed(1)}`:'';
+      const res=await fetch('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(q)+near,{signal:ctl.signal});
+      if(!res.ok)throw 0;
+      const list=(await res.json()).features.map(f=>{
+        const o=f.properties,name=o.name||[o.street,o.housenumber].filter(Boolean).join(' ')||q;
+        return{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name,area:[...new Set([o.country,o.state,o.county,o.city,o.district,o.street])].filter(x=>x&&x!==name).join(' ')};
+      });
+      if(id!==seq)return;
+      cache.set(q,list);showSuggest(list);
+    }catch(e){if(id===seq){$('res').replaceChildren();$('msg').textContent='候補を取得できません。「検索」を押して探してください。'}}
+  },400);
+});
 const coordName=p=>`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
-$('dest').onclick=()=>{drawRecent();$('res').replaceChildren();$('here').hidden=!pos||demo;$('dlg').showModal()};
+$('dest').onclick=()=>{stopSuggest();$('q').value='';$('msg').textContent=HINT;drawRecent();$('res').replaceChildren();$('here').hidden=!pos||demo;$('dlg').showModal()};
 $('close').onclick=()=>$('dlg').close();
 $('here').onclick=()=>{const t=new Date();choose({lat:pos.lat,lng:pos.lng,name:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} の場所`})};
 let busy=false;
@@ -216,17 +264,60 @@ $('f').onsubmit=async e=>{
   const q=$('q').value.trim(); if(!q||busy)return;
   const c=parseCoords(q); if(c){choose({...c,name:coordName(c)});$('q').value='';return}
   if(/^https?:/.test(q)){$('msg').textContent='このリンクには座標が含まれていません。座標か地名を入れてください。';return}
+  const id=stopSuggest();
   busy=true;$('msg').textContent='検索しています…';$('res').replaceChildren();
   try{
     const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ja&q='+encodeURIComponent(q));
     if(!r.ok)throw 0;
     const a=await r.json();
+    if(id!==seq){busy=false;return}
     $('msg').textContent=a.length?'候補から選んでください。':'見つかりません。別の書き方か、座標で試してください。';
     $('res').replaceChildren(...a.map(x=>row({lat:+x.lat,lng:+x.lon,name:x.name||q},x.display_name)));
-  }catch{$('msg').textContent='検索に接続できません。座標なら検索なしで設定できます。'}
+  }catch{if(id===seq)$('msg').textContent='検索に接続できません。座標なら検索なしで設定できます。'}
   busy=false;
 };
 $('go').onclick=()=>{start();if(!dest)$('dest').click()};
+
+/* キーボードが出たら検索欄をその上に上げる */
+const vv=window.visualViewport;
+if(vv){const lift=()=>document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-vv.height-vv.offsetTop)+'px');vv.addEventListener('resize',lift);vv.addEventListener('scroll',lift)}
+
+/* ---- 地図（開いたときだけ読み込む） ---- */
+let map=null, meMark, goal, line, mapKey='', loading=null;
+const CDN='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.';
+function loadLeaflet(){
+  return loading??=new Promise((ok,ng)=>{
+    const c=document.createElement('link');c.rel='stylesheet';c.href=CDN+'css';
+    const j=document.createElement('script');j.src=CDN+'js';j.onerror=e=>{loading=null;ng(e)};
+    c.onload=()=>document.head.append(j);c.onerror=j.onerror;j.onload=ok;document.head.append(c);
+  });
+}
+function drawMap(){
+  const el=meMark.getElement()?.firstElementChild, h=head??course;
+  if(el){el.classList.toggle('dot',h==null);el.style.transform=h==null?'':`rotate(${h}deg)`}
+  const key=JSON.stringify([pos,dest]); if(key===mapKey)return; mapKey=key;
+  if(pos)meMark.setLatLng(pos).addTo(map);
+  if(dest)goal.setLatLng(dest).addTo(map);
+  if(pos&&dest)line.setLatLngs([pos,dest]).addTo(map);
+}
+$('mapbtn').onclick=async()=>{
+  $('map').hidden=false;$('md').textContent='読み込み中…';
+  try{await loadLeaflet()}catch{$('md').textContent='地図を読み込めません';return}
+  if(!map){
+    map=L.map('leaf',{zoomControl:false,minZoom:5,maxZoom:18});
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(map);
+    L.control.scale({imperial:false}).addTo(map);
+    meMark=L.marker([0,0],{interactive:false,keyboard:false,zIndexOffset:500,icon:L.divIcon({className:'',html:'<div class="me dot"></div>',iconSize:[22,26]})});
+    goal=L.circleMarker([0,0],{radius:10,color:'#fff',weight:3,fillColor:'#e0301e',fillOpacity:1,interactive:false});
+    line=L.polyline([],{color:'#e0301e',weight:3,dashArray:'6 8',interactive:false});
+  }
+  map.invalidateSize();
+  if(pos&&dest)map.fitBounds([pos,dest],{padding:[50,50],maxZoom:17,animate:false});
+  else if(pos||dest)map.setView(pos||dest,15);
+  else map.setView([37,138],5);
+};
+$('back').onclick=()=>$('map').hidden=true;
+$('me').onclick=()=>{if(map&&pos)map.setView(pos,Math.max(map.getZoom(),16))};
 
 /* ---- デモ ---- */
 $('demo').onclick=()=>{
