@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>距離と方向</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="距離と方向">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f5f5f5);--sub:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#d6d6d6,#3a3a3a);--red:#e0301e;--needle:var(--red);--shade:#a81f12}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;transition:background .25s,color .25s;-webkit-user-select:none;user-select:none}
+body.on{--bg:#e0301e;--ink:#fff;--sub:#fff;--line:#ffffff80;--needle:#fff;--shade:#f3c3bd}
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;text-align:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:1px solid var(--line);border-radius:24px;background:none;padding:8px 22px;cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#dest{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dial{width:100%;height:100%;display:grid;place-items:center;touch-action:none}
+#arrow{width:min(76vw,46vh,440px);height:min(76vw,46vh,440px);will-change:transform}
+#arrow.off{opacity:.18}
+#dist{font-size:clamp(64px,23vw,150px);font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#dist small{font-size:.36em;font-weight:600;letter-spacing:0;margin-left:.12em}
+#note{color:var(--sub);min-height:3em;margin:10px auto 0;max-width:30em}
+#acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+dialog{width:min(520px,calc(100vw - 24px));max-height:86vh;overflow:auto;border:0;border-radius:20px;padding:22px 18px;background:light-dark(#fff,#1d1d1d);color:light-dark(#111,#f5f5f5);--line:light-dark(#d6d6d6,#444);--sub:light-dark(#5c5c5c,#a8a8a8)}
+dialog::backdrop{background:#0009}
+dialog h1{font-size:22px;margin:0 0 14px}
+form{display:flex;gap:8px}
+#q{flex:1;height:48px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:transparent}
+form button{border-radius:12px;padding:8px 16px}
+dialog p{color:var(--sub);font-size:14px;margin:10px 0}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;border-top:1px solid var(--line)}
+li button{border:0;border-radius:0;text-align:left;padding:10px 4px;flex:1;overflow-wrap:anywhere}
+li button.del{flex:none;color:var(--sub);padding:10px}
+h2{font-size:15px;margin:20px 0 6px}
+#foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(orientation:landscape) and (max-height:520px){main{grid-template:auto 1fr/1fr 1fr;align-items:center}#dest{grid-column:1/-1}#arrow{width:62vh;height:62vh}#dist{font-size:26vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <button id="dest">目的地を選ぶ</button>
+  <div id="dial">
+    <svg id="arrow" class="off" viewBox="-100 -100 200 200" role="img" aria-label="目的地の方向">
+      <path d="M0-96 68 84 0 50Z" fill="var(--shade)"/>
+      <path d="M0-96-68 84 0 50Z" fill="var(--needle)"/>
+    </svg>
+  </div>
+  <div>
+    <div id="dist">--</div>
+    <p id="note" role="status"></p>
+    <div id="acts">
+      <button id="go" class="main">はじめる</button>
+      <button id="demo" hidden>デモで動かす</button>
+    </div>
+  </div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dh">
+  <h1 id="dh">目的地</h1>
+  <form id="f">
+    <input id="q" type="text" autocomplete="off" enterkeyhint="search" aria-label="地名、住所、または緯度,経度" placeholder="地名・住所・緯度,経度">
+    <button class="main">検索</button>
+  </form>
+  <p id="msg" role="status">Googleマップで長押しして出る座標も貼り付けられます。</p>
+  <ul id="res"></ul>
+  <div id="hist"><h2>最近の目的地</h2><ul id="rec"></ul></div>
+  <div id="foot"><button id="here">今いる場所を目的地にする</button><button id="close">閉じる</button></div>
+  <p>地名検索: © OpenStreetMap contributors</p>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), rad=Math.PI/180, mod=x=>((x%360)+360)%360;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+let dest=load('dest',null), recent=load('recent',[]);
+let pos=null, posAt=0, head=null, headAt=0, course=null, started=false, demo=false, err='', shown=0, lastText='';
+
+/* ---- 計算 ---- */
+function distance(a,b){
+  const s=Math.sin((b.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((b.lng-a.lng)*rad/2)**2;
+  return 2*6371008.8*Math.asin(Math.min(1,Math.sqrt(s)));
+}
+function bearing(a,b){
+  const d=(b.lng-a.lng)*rad,p=a.lat*rad,q=b.lat*rad;
+  return mod(Math.atan2(Math.sin(d)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(d))/rad);
+}
+/* 磁北と真北のずれ（西偏）。日本周辺だけの近似式で、範囲外は補正しない */
+function westDeclination(p){
+  if(!p||p.lat<24||p.lat>46||p.lng<122||p.lng>149)return 0;
+  const x=p.lat-37,y=p.lng-138;
+  return (477.201+18.750*x-6.761*y-.059*x*x-.014*x*y-.579*y*y)/60;
+}
+function format(m){
+  if(m<1000)return[String(Math.round(m)),'m'];
+  const k=m/1000;
+  return[k<99.95?k.toFixed(1):Math.round(k).toLocaleString('ja-JP'),'km'];
+}
+function parseCoords(s){
+  const n='(-?\\d{1,3}(?:\\.\\d+)?)';
+  const m=s.match(new RegExp('!3d'+n+'!4d'+n))||s.match(new RegExp('@'+n+','+n))
+    ||s.match(new RegExp('[?&](?:q|query|ll|destination)='+n+'(?:,|%2C)'+n,'i'))
+    ||s.trim().match(new RegExp('^\\(?'+n+'\\s*[,、\\s]\\s*'+n+'\\)?$'));
+  if(!m)return null;
+  const lat=+m[1],lng=+m[2];
+  return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null;
+}
+/* 端末の傾きから、画面の上（立てたときは背面）が向く磁気方位を出す */
+function headingFrom(al,be,ga,screenAngle){
+  const a=al*rad,b=be*rad,g=ga*rad,s=screenAngle*rad;
+  const [sa,ca,sb,cb,sg,cg]=[Math.sin(a),Math.cos(a),Math.sin(b),Math.cos(b),Math.sin(g),Math.cos(g)];
+  const X=[ca*cg-sa*sb*sg, cg*sa+ca*sb*sg], Y=[-cb*sa, cb*ca], Z=[ca*sg+cg*sa*sb, sa*sg-ca*cg*sb];
+  const e=Y[0]*Math.cos(s)+X[0]*Math.sin(s)-Z[0], n=Y[1]*Math.cos(s)+X[1]*Math.sin(s)-Z[1];
+  return mod(Math.atan2(e,n)/rad);
+}
+
+/* ---- センサー ---- */
+function onOrient(e){
+  if(demo)return;
+  const angle=screen.orientation?.angle??window.orientation??0;
+  let h=null;
+  if(typeof e.webkitCompassHeading==='number'){
+    if(e.webkitCompassAccuracy>=0&&e.webkitCompassHeading>=0)h=mod(e.webkitCompassHeading+angle);
+  }else if((e.absolute||e.type==='deviceorientationabsolute')&&e.alpha!=null)h=headingFrom(e.alpha,e.beta,e.gamma,angle);
+  if(h==null)return;
+  head=mod(h-westDeclination(pos)); headAt=Date.now();
+}
+async function start(){
+  if(started)return;
+  err='';
+  const O=window.DeviceOrientationEvent;
+  /* iOSはタップ直後でないと許可を求められないので最初に呼ぶ */
+  const ask=O&&O.requestPermission?O.requestPermission().catch(()=>'denied'):Promise.resolve('granted');
+  if(!navigator.geolocation){fail('このブラウザでは位置情報を使えません。');return}
+  started=true; $('go').hidden=true; $('demo').hidden=true;
+  navigator.geolocation.watchPosition(p=>{
+    if(demo)return;
+    pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}; posAt=Date.now(); err='';
+    course=p.coords.speed>1&&Number.isFinite(p.coords.heading)?p.coords.heading:null;
+  },e=>{
+    if(demo)return;
+    if(e.code===1)fail(isSecureContext&&self===top?'位置情報が許可されていません。端末かブラウザの設定で許可してください。':'この表示方法では位置情報を使えません。https のページとして開いてください。');
+    else err='現在地を取得できません。空の見える場所で試してください。';
+  },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+  await ask;
+  addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',onOrient);
+  wake();
+}
+function fail(t){err=t;started=false;$('go').hidden=false;$('go').textContent='もう一度試す';$('demo').hidden=false}
+let lock=null;
+async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started)wake()});
+
+/* ---- 表示 ---- */
+function frame(){
+  requestAnimationFrame(frame);
+  $('dest').textContent=dest?dest.name:'目的地を選ぶ';
+  let text=err,on=false,[num,unit]=['--',''];
+  const ok=dest&&pos;
+  $('arrow').classList.toggle('off',!ok);
+  if(ok){
+    const d=distance(pos,dest),b=bearing(pos,dest),now=Date.now();
+    [num,unit]=format(d);
+    const compass=head!=null&&(demo||now-headAt<4000);
+    const h=compass?head:course;
+    const target=mod(b-(h??0)), diff=mod(target-shown+180)-180;
+    shown+=diff*(matchMedia('(prefers-reduced-motion:reduce)').matches?1:.18);
+    on=h!=null&&Math.abs(mod(target+180)-180)<8;
+    $('arrow').setAttribute('aria-label',h==null?`北から時計回りに${Math.round(b)}度`:`正面から時計回りに${Math.round(target/10)*10%360}度`);
+    if(d<Math.max(15,Math.min(pos.acc,40))){text='到着。目的地のすぐ近くです。';on=true}
+    else if(demo)text='デモ（東京駅付近にいる想定）。矢印を左右にドラッグすると向きが変わります。';
+    else if(now-posAt>30000)text='位置の更新が止まっています。';
+    else if(!compass&&course==null)text='方位センサーが使えないため、画面の上を北として表示しています。';
+    else if(!compass)text='進んでいる方向を正面として表示しています。';
+    else if(pos.acc>50)text=`現在地の誤差が約${Math.round(pos.acc)} mあります。`;
+  }else if(!text)text=!dest?'まず目的地を選んでください。':started?'現在地を取得しています…':'位置情報と方位の利用を許可してください。';
+  $('arrow').style.transform=`rotate(${shown}deg)`;
+  document.body.classList.toggle('on',on);
+  const key=num+unit;
+  if($('dist').dataset.k!==key){$('dist').dataset.k=key;$('dist').textContent=num;if(unit){const s=document.createElement('small');s.textContent=unit;$('dist').append(s)}}
+  if(text!==lastText)$('note').textContent=lastText=text;
+}
+
+/* ---- 目的地 ---- */
+const same=(a,b)=>a.lat===b.lat&&a.lng===b.lng;
+function choose(p){
+  dest=p; save('dest',p);
+  recent=[p,...recent.filter(r=>!same(r,p))].slice(0,8); save('recent',recent);
+  $('dlg').close();
+}
+function row(p,label,del){
+  const li=document.createElement('li'),b=document.createElement('button');
+  b.type='button';b.textContent=label;b.onclick=()=>choose(p);li.append(b);
+  if(del){const x=document.createElement('button');x.type='button';x.className='del';x.textContent='削除';x.setAttribute('aria-label',label+'を削除');
+    x.onclick=()=>{recent=recent.filter(r=>!same(r,p));save('recent',recent);drawRecent()};li.append(x)}
+  return li;
+}
+function drawRecent(){$('hist').hidden=!recent.length;$('rec').replaceChildren(...recent.map(p=>row(p,p.name,true)))}
+const coordName=p=>`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
+$('dest').onclick=()=>{drawRecent();$('res').replaceChildren();$('here').hidden=!pos||demo;$('dlg').showModal()};
+$('close').onclick=()=>$('dlg').close();
+$('here').onclick=()=>{const t=new Date();choose({lat:pos.lat,lng:pos.lng,name:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} の場所`})};
+let busy=false;
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const q=$('q').value.trim(); if(!q||busy)return;
+  const c=parseCoords(q); if(c){choose({...c,name:coordName(c)});$('q').value='';return}
+  if(/^https?:/.test(q)){$('msg').textContent='このリンクには座標が含まれていません。座標か地名を入れてください。';return}
+  busy=true;$('msg').textContent='検索しています…';$('res').replaceChildren();
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ja&q='+encodeURIComponent(q));
+    if(!r.ok)throw 0;
+    const a=await r.json();
+    $('msg').textContent=a.length?'候補から選んでください。':'見つかりません。別の書き方か、座標で試してください。';
+    $('res').replaceChildren(...a.map(x=>row({lat:+x.lat,lng:+x.lon,name:x.name||q},x.display_name)));
+  }catch{$('msg').textContent='検索に接続できません。座標なら検索なしで設定できます。'}
+  busy=false;
+};
+$('go').onclick=()=>{start();if(!dest)$('dest').click()};
+
+/* ---- デモ ---- */
+$('demo').onclick=()=>{
+  demo=true;err='';pos={lat:35.6812,lng:139.7671,acc:5};head=170;
+  dest??={lat:35.6586,lng:139.7454,name:'東京タワー'};
+  $('go').hidden=$('demo').hidden=true;
+};
+let px=null;
+$('dial').onpointerdown=e=>{if(demo){px=e.clientX;$('dial').setPointerCapture(e.pointerId)}};
+$('dial').onpointermove=e=>{if(px!=null){head=mod(head+(e.clientX-px)*.6);px=e.clientX}};
+$('dial').onpointerup=$('dial').onpointercancel=()=>px=null;
+
+frame();
+}
+</script>
+</body>
+</html>
